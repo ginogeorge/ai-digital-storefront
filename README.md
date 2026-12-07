@@ -1,5 +1,7 @@
 # AI Digital Storefront
 
+[![tests](https://github.com/ginogeorge/ai-digital-storefront/actions/workflows/tests.yml/badge.svg)](https://github.com/ginogeorge/ai-digital-storefront/actions/workflows/tests.yml) ![license](https://img.shields.io/badge/license-MIT-blue)
+
 A template for running a digital-products business with AI agents: demand research, product generation, quality checks, listing copy, a store with signed product ingest and protected downloads, and gated social posting. A human approves anything the public sees.
 
 It is the open, generic version of a system I run for a small printable-products shop ([SensorySketchHub](https://sensorysketchhub.com)). The full story, with what worked and what broke, is in the write-up: **[How I Built an AI-Run Digital Storefront](https://ginojohn.com/ai-automated-digital-storefront)**.
