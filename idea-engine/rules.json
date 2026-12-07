@@ -1,0 +1,39 @@
+{
+  "weights": {
+    "demand": 30,
+    "competition": 25,
+    "conversion": 15,
+    "season": 10,
+    "line_fit": 10,
+    "build_cost": 10
+  },
+  "demand": {
+    "search_floor": 150,
+    "search_ceiling": 2000,
+    "web_floor": 1000,
+    "web_ceiling": 20000
+  },
+  "competition": {
+    "min_cluster": 4,
+    "band_fractions": [1.0, 0.52, 0.24, 0.0],
+    "fallback_ratio_cuts": [0.5, 1.0, 2.0]
+  },
+  "conversion": {
+    "max_band": 4
+  },
+  "season": {
+    "window_weeks": [0, 10],
+    "peak_weeks": [4, 10],
+    "fractions": {"peak": 1.0, "evergreen": 0.5, "late": 0.3, "early": 0.5}
+  },
+  "line_fit": {
+    "fills_gap": 1.0,
+    "fits_line": 0.5
+  },
+  "build_cost": {
+    "free_max_images": 0,
+    "cheap_max_images": 15,
+    "fractions": {"free": 1.0, "cheap": 0.6, "expensive": 0.2}
+  },
+  "min_shortlist": 7
+}

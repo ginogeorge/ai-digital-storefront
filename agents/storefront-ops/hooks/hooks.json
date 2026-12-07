@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|Bash|mcp__shell__run_command|mcp__shell__ssh_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/write_check.py\" 2>/dev/null || python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/write_check.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__shell__ssh_command|mcp__shell__run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/scout_guard.py\" 2>/dev/null || python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/scout_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,190 @@
+# Factory stack for an AI-assisted digital-products storefront. Runs on any Docker host.
+#
+#   cp .env.example .env        # fill in values; never commit .env
+#   docker compose -f docker-compose.example.yml up -d
+#   docker compose -f docker-compose.example.yml --profile scheduler up -d   # + social scheduler
+#
+# Ports bind to 127.0.0.1 only: put a reverse proxy with TLS in front if you need remote access.
+name: storefront
+
+services:
+  worker:
+    # Your pipeline code: builds PDFs, images and video, and calls the marketplace through the
+    # store-writer gate. Build your own image and set WORKER_IMAGE in .env.
+    image: ${WORKER_IMAGE:?set WORKER_IMAGE in .env}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT: http://minio:9000
+    volumes:
+      - worker-cache:/app/cache        # backups, dry-runs and build output survive recreation
+    ports:
+      - "127.0.0.1:8001:8001"
+    networks: [factory]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_started}
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      # - ./sql:/docker-entrypoint-initdb.d:ro   # your schema: listings, metrics, runs, changelog
+    networks: [factory]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks: [factory]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - minio-data:/data
+    ports:
+      - "127.0.0.1:9000:9000"   # S3 API
+      - "127.0.0.1:9001:9001"   # web console
+    networks: [factory]
+
+  # ---- Optional: social scheduler (Postiz). Start with: --profile scheduler ----------------
+  # Recent Postiz versions need Temporal (and Elasticsearch for it). Check the upstream compose
+  # file for current image tags and settings before relying on this block.
+  scheduler:
+    profiles: [scheduler]
+    image: ghcr.io/gitroomhq/postiz-app:latest
+    restart: unless-stopped
+    environment:
+      MAIN_URL: ${SCHEDULER_URL:-http://localhost:4007}
+      FRONTEND_URL: ${SCHEDULER_URL:-http://localhost:4007}
+      NEXT_PUBLIC_BACKEND_URL: ${SCHEDULER_URL:-http://localhost:4007}/api
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      JWT_SECRET: ${SCHEDULER_JWT_SECRET:?set SCHEDULER_JWT_SECRET in .env}
+      DATABASE_URL: postgresql://scheduler:${SCHEDULER_DB_PASSWORD}@scheduler-db:5432/scheduler
+      REDIS_URL: redis://scheduler-redis:6379
+      TEMPORAL_ADDRESS: temporal:7233
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: "true"     # create your account first, then keep this on
+      STORAGE_PROVIDER: local
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
+    volumes:
+      - scheduler-config:/config/
+      - scheduler-uploads:/uploads/
+    ports:
+      - "127.0.0.1:4007:5000"
+    networks: [factory, scheduler-net]
+    depends_on:
+      scheduler-db: {condition: service_healthy}
+      scheduler-redis: {condition: service_healthy}
+      temporal: {condition: service_started}
+
+  scheduler-db:
+    profiles: [scheduler]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: scheduler
+      POSTGRES_DB: scheduler
+      POSTGRES_PASSWORD: ${SCHEDULER_DB_PASSWORD:?set SCHEDULER_DB_PASSWORD in .env}
+    volumes:
+      - scheduler-db-data:/var/lib/postgresql/data
+    networks: [scheduler-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scheduler -d scheduler"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  scheduler-redis:
+    profiles: [scheduler]
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - scheduler-redis-data:/data
+    networks: [scheduler-net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  temporal-db:
+    profiles: [scheduler]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: ${SCHEDULER_DB_PASSWORD:?set SCHEDULER_DB_PASSWORD in .env}
+    volumes:
+      - temporal-db-data:/var/lib/postgresql/data
+    networks: [scheduler-net]
+
+  temporal-search:
+    profiles: [scheduler]
+    image: elasticsearch:7.17.27
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: -Xms384m -Xmx384m
+      xpack.security.enabled: "false"
+    volumes:
+      - temporal-search-data:/usr/share/elasticsearch/data
+    networks: [scheduler-net]
+
+  temporal:
+    profiles: [scheduler]
+    image: temporalio/auto-setup:1.28.1
+    restart: unless-stopped
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: ${SCHEDULER_DB_PASSWORD}
+      POSTGRES_SEEDS: temporal-db
+      ENABLE_ES: "true"
+      ES_SEEDS: temporal-search
+      ES_VERSION: v7
+    networks: [scheduler-net]
+    depends_on: [temporal-db, temporal-search]
+
+networks:
+  factory:
+  scheduler-net:
+
+volumes:
+  worker-cache:
+  pg-data:
+  redis-data:
+  minio-data:
+  scheduler-config:
+  scheduler-uploads:
+  scheduler-db-data:
+  scheduler-redis-data:
+  temporal-db-data:
+  temporal-search-data:

@@ -1,0 +1,14 @@
+# SAMPLE DATA: every number below is invented for demonstration. It is not real market data.
+# Columns: idea, searches_30d, web_searches_mo, competing_listings, cvr_band (0-4), weeks_to_live_by (blank = evergreen),
+#          line_fit (fills_gap | fits_line | none), ai_images, ip_risk, child_safety_risk, duplicate
+idea,searches_30d,web_searches_mo,competing_listings,cvr_band,weeks_to_live_by,line_fit,ai_images,ip_risk,child_safety_risk,duplicate
+chore chart,1800,14000,2600,3,,fits_line,0,no,no,no
+bedtime routine cards,950,6200,1100,3,,fills_gap,0,no,no,no
+morning routine checklist,1400,,3900,2,,fits_line,0,no,no,no
+feelings wheel poster,420,2500,300,2,,fills_gap,12,no,no,no
+allowance reward tracker,610,,500,3,,fills_gap,6,no,no,no
+back to school schedule,780,,700,3,6,fits_line,0,no,no,no
+holiday countdown planner,540,,1500,2,8,fits_line,14,no,no,no
+autumn leaf tracing cards,90,,150,2,22,fits_line,0,no,no,no
+spring chore list,260,,120,2,-3,fits_line,0,no,no,no
+superhero-style reward chart,700,,400,3,,fits_line,10,yes,no,no

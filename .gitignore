@@ -1,0 +1,19 @@
+# secrets and local config
+.env
+.env.*
+!.env.example
+*.local.json
+settings.local.json
+*.pem
+*.key
+
+# python / node
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# outputs
+out/
+*.log
+.DS_Store

@@ -1,0 +1,16 @@
+{
+  "name": "storefront-ops",
+  "version": "0.1.0",
+  "description": "Operations plugin for an AI-assisted digital-products storefront: one shared rulebook (conventions), a weekly idea engine, a gated listing factory, a weekly review, and five agents - market-scout (read-only research), product-builder, asset-qa (PASS/FAIL), verifier (cold read) and store-writer (the only agent that writes to the marketplace: backup, dry-run, human yes, apply, read back; drafts only, never publishes).",
+  "author": {
+    "name": "Gino John"
+  },
+  "keywords": [
+    "storefront",
+    "digital-products",
+    "claude-code-plugin",
+    "agents",
+    "hooks",
+    "approval-gates"
+  ]
+}

@@ -1,0 +1,34 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: idea-engine
+        run: python -m unittest discover -s idea-engine -p "test_*.py" -v
+      - name: pipelines
+        run: python -m unittest discover -s pipelines -p "test_*.py" -v
+      - name: social
+        run: python -m unittest discover -s social -p "test_*.py" -v
+      - name: agent hooks
+        run: python -m unittest discover -s agents/storefront-ops/tests -p "test_*.py" -v
+
+  store-ingest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: store-ingest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm test
