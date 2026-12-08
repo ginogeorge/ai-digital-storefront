@@ -49,6 +49,10 @@ More in [docs/guardrails.md](docs/guardrails.md).
 
 This is a reference template, not a drop-in product: storage, marketplace and scheduler clients are interfaces with in-memory test doubles. Swap in your own.
 
+## Use at your own risk
+
+This is sample code for learning and reference. It is provided as is, with no warranty of any kind (see [LICENSE](LICENSE)), and it is not legal, tax, financial or other professional advice. You are responsible for how you use it, for testing it before anything goes live, and for following the rules of every platform you connect it to (marketplaces, payment providers, AI and social media services).
+
 ## About
 
 Built by **Gino John**: program and operations leader who designs AI automation for real businesses. [ginojohn.com](https://ginojohn.com) · [Get in touch](https://ginojohn.com/contact)
